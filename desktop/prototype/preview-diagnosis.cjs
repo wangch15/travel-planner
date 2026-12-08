@@ -77,7 +77,9 @@ const TEMPLATE_TEXT = 'basemap.json 缺 meta.bbox：重跑 npm run basemap CHECK
   + ' alt 沒有詳細說明 引用未知地點 color 不是 hex meal 缺 slot/time/plan/fallback 地點或詳細說明不存在 缺餐食規劃（sections.dining 已開啟） stop 缺 time kind 不合法'
   + ' 自駕的 leg 缺 dist 大眾運輸的 leg 缺 via（路線名） leg.mode id 應為 實際 deploy.target DETAILS 缺 refs 缺 stay highlights 不足 點 info 每列需為 [標籤, 內容] ref 網址不合法 summary 太短'
   + ' OVERVIEW_ROUTE PHOTOS 直接網址缺 credit 缺來源頁面連結 授權不明 PLACES 缺 gq 或 gurl 缺 name 的 parking 缺座標 座標超出 region.bbox 座標不是數字 cat STAYS 的 day 指向不存在的天 nights'
-  + ' schemaVersion 是 引擎需要 Day';
+  + ' schemaVersion 是 引擎需要 Day addr 必須是非空字串 只能有一行 超過 字'
+  + ' links help title steps 必須是陣列 最多 個連結 必須是 { label, url } 有不支援的欄位 缺 label（1–字） 網址必須是 http(s)'
+  + ' 必須是物件 { title?, steps, links? } 必須是非空字串（不想自訂就整個省略） 不能超過 至少要有 步';
 const TEMPLATE_WORDS = new Set(TEMPLATE_TEXT.match(/[A-Za-z_]+/g));
 const TEMPLATE_CHARS = new Set([...TEMPLATE_TEXT.replace(/[\x00-\x7f]/g, ''), '＊', '，']);
 
@@ -90,7 +92,10 @@ function generalizeProblem(message) {
     .replace(/ 的 \S+ 沒有詳細說明$/, ' 的 ＊ 沒有詳細說明')
     .replace(/^\S+ 缺 detail$/, '＊ 缺 detail')
     .replace(/，實際 .*$/, '，實際 ＊')
-    .replace(/schemaVersion 是 [^，]*，/, 'schemaVersion 是 ＊，');
+    .replace(/schemaVersion 是 [^，]*，/, 'schemaVersion 是 ＊，')
+    .replace(/ 有不支援的欄位 [\s\S]*$/, ' 有不支援的欄位 ＊')
+    // 地址錯誤只保留 checkAddr（packages/engine/addr.cjs）的固定原因，其他內容一律去掉
+    .replace(/^(PLACES\.＊ addr) (?!(?:必須是非空字串|只能有一行|超過 \d{1,4} 字)$)[\s\S]*$/, '$1 ＊');
   const words = m.match(/[A-Za-z_]+/g) || [], chars = [...m.replace(/[\x00-\x7f]/g, '')];
   if (m.length > 120 || !words.every(w => TEMPLATE_WORDS.has(w)) || !chars.every(c => TEMPLATE_CHARS.has(c))) return '（其他規則）';
   return m;
